@@ -23,7 +23,7 @@ export default function Footer() {
                         />
                     </Link>
                     <p className="text-xs text-slate-400 leading-relaxed">
-                        Peças e componentes para empilhadeiras.
+                        Importação e distribuição direta de peças para empilhadeiras multimarcas.
                     </p>
                 </div>
 

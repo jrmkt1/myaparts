@@ -84,7 +84,7 @@ export default function Header() {
                             </a>
                         </div>
                         <span className="hidden sm:inline text-slate-500 uppercase tracking-wider text-[10px] font-bold">
-                            Peças para Empilhadeiras
+                            Importação &amp; Distribuição de Peças para Empilhadeiras
                         </span>
                     </div>
                 </div>

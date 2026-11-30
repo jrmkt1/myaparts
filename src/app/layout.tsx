@@ -16,16 +16,16 @@ const inter = Inter({
 export const metadata: Metadata = {
     metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://myaparts.com.br"),
     title: {
-        default: "MYA PARTS | Peças para Empilhadeiras",
+        default: "MYA PARTS | Importadora Direta de Peças para Empilhadeiras",
         template: "%s | MYA PARTS",
     },
-    description: "Catálogo de peças para empilhadeiras. Motor, Freio, Hidráulico e Elétrico para Toyota, Hyster, Yale, Hangcha, Heli e Clark.",
+    description: "Importação e distribuição direta de peças para empilhadeiras multimarcas. Preços exclusivos para revendedores, locadores, oficinas e frotistas.",
     alternates: {
         canonical: "./",
     },
     openGraph: {
-        title: "MYA PARTS | Peças para Empilhadeiras",
-        description: "Catálogo de peças para empilhadeiras. Motor, Freio, Hidráulico e Elétrico para Toyota, Hyster, Yale, Hangcha, Heli e Clark.",
+        title: "MYA PARTS | Importadora Direta de Peças para Empilhadeiras",
+        description: "Importação e distribuição direta de peças para empilhadeiras multimarcas. Preços exclusivos para revendedores e locadores.",
         url: "./",
         siteName: "MYA PARTS",
         locale: "pt_BR",
@@ -98,7 +98,7 @@ export default async function RootLayout({
                     "@type": "ImageObject",
                     url: `${baseUrl}/mya-logo.png`,
                 },
-                description: "Peças e componentes para empilhadeiras.",
+                description: "Importação e distribuição direta de peças para empilhadeiras multimarcas com condições exclusivas para revendedores e locadores.",
                 contactPoint: {
                     "@type": "ContactPoint",
                     telephone: "+55-19-97144-1580",

@@ -89,6 +89,15 @@ body {
   animation: cardReveal 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.newsletter-email-input:user-invalid {
+  border-color: #ef4444;
+  background-color: #fef2f2;
+}
+
+.newsletter-email-input:user-valid {
+  border-color: #16a34a;
+}
+
 /* Cookie banner animation */
 @keyframes slideUp {
   from {

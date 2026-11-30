@@ -3,13 +3,12 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 
 import Link from "next/link";
-import { Package, Tag, Layers, FileText, LogOut, Settings } from "lucide-react";
+import { Package, Tag, Layers, FileText, LogOut, Settings, Mail } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
 
 export default async function PainelLayout({ children }: { children: ReactNode }) {
     const session = await auth();
 
-    // Se NÃO tem sessão → redireciona
     if (!session) {
         redirect("/painel/login");
     }
@@ -43,16 +42,19 @@ export default async function PainelLayout({ children }: { children: ReactNode }
                     </Link>
 
                     <div className="pt-4 pb-2">
-                        <span className="px-3 text-xs uppercase tracking-widest text-industrial-400 font-bold">Vendas</span>
+                        <span className="px-3 text-xs uppercase tracking-widest text-industrial-400 font-bold">Vendas &amp; Marketing</span>
                     </div>
                     <Link href="/painel/orcamentos" className="flex items-center gap-3 p-3 rounded-lg hover:bg-industrial-800 transition-colors">
                         <FileText size={18} className="text-industrial-400" /> Orçamentos <span className="bg-action text-white text-[10px] px-2 py-0.5 rounded-full ml-auto">Novo</span>
+                    </Link>
+                    <Link href="/painel/newsletter" className="flex items-center gap-3 p-3 rounded-lg hover:bg-industrial-800 transition-colors">
+                        <Mail size={18} className="text-emerald-400" /> Newsletter
                     </Link>
                 </nav>
 
                 <div className="p-4 border-t border-industrial-800 bg-industrial-900">
                     <div className="flex items-center gap-3 px-3 mb-4">
-                        <div className="w-8 h-8 rounded-full bg-industrial-800 flex items-center justify-center font-bold text-action text-sm">
+                        <div className="w-8 h-8 rounded-full bg-industrial-800 flex items-center justify-center font-bold text-white text-sm">
                             {session.user.name?.[0].toUpperCase()}
                         </div>
                         <div className="flex flex-col">

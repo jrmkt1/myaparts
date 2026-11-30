@@ -114,3 +114,10 @@ model SystemSetting {
   key   String @unique
   value String
 }
+
+model NewsletterSubscriber {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  segment   String?
+  createdAt DateTime @default(now())
+}
