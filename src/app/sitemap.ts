@@ -4,6 +4,15 @@ import { SITE_URL, getPublicProductImageUrl } from "@/lib/utils/cloudinary";
 
 export const dynamic = "force-dynamic";
 
+function escapeXmlUrl(url: string): string {
+    return url
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const staticRoutes: MetadataRoute.Sitemap = [
         "",
@@ -45,7 +54,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
                 lastModified: new Date(product.updatedAt),
                 changeFrequency: "weekly" as const,
                 priority: 0.8,
-                images: rawImage ? [getPublicProductImageUrl(rawImage)] : undefined,
+                images: rawImage ? [escapeXmlUrl(getPublicProductImageUrl(rawImage))] : undefined,
             };
         });
     } catch (error) {
