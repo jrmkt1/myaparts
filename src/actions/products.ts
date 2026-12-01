@@ -2,8 +2,20 @@
 
 import { db } from "@/lib/db";
 import { cleanPartNumber } from "@/lib/utils/search";
+import { notifyIndexNow } from "@/lib/seo/indexnow";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
+
+function revalidateCatalogPaths(productId?: string) {
+    revalidatePath("/");
+    revalidatePath("/produtos");
+    revalidatePath("/busca");
+    revalidatePath("/sitemap.xml");
+    revalidatePath("/painel/produtos");
+    if (productId) {
+        revalidatePath(`/produto/${productId}`);
+    }
+}
 
 export async function createProductAction(formData: FormData) {
     try {
@@ -52,10 +64,9 @@ export async function createProductAction(formData: FormData) {
             },
         });
 
-        revalidatePath("/");
-        revalidatePath("/produtos");
-        revalidatePath("/busca");
-        revalidatePath("/painel/produtos");
+        revalidateCatalogPaths(newProduct.id);
+        await notifyIndexNow([`/produto/${newProduct.id}`, "/produtos", "/"]);
+
         return { success: true, productId: newProduct.id };
     } catch (error) {
         console.error("[CREATE_PRODUCT_ERROR]", error);
@@ -112,10 +123,9 @@ export async function updateProductAction(productId: string, formData: FormData)
             });
         }
 
-        revalidatePath("/");
-        revalidatePath("/produtos");
-        revalidatePath("/busca");
-        revalidatePath("/painel/produtos");
+        revalidateCatalogPaths(productId);
+        await notifyIndexNow([`/produto/${productId}`, "/produtos"]);
+
         return { success: true, productId };
     } catch (error) {
         console.error("[UPDATE_PRODUCT_ERROR]", error);
@@ -133,10 +143,10 @@ export async function deleteProductAction(productId: string) {
         await db.product.delete({
             where: { id: productId },
         });
-        revalidatePath("/");
-        revalidatePath("/produtos");
-        revalidatePath("/busca");
-        revalidatePath("/painel/produtos");
+
+        revalidateCatalogPaths(productId);
+        await notifyIndexNow([`/produto/${productId}`, "/produtos"]);
+
         return { success: true };
     } catch (error) {
         console.error("[DELETE_PRODUCT_ERROR]", error);
