@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ImageIcon, ArrowUpRight } from "lucide-react";
+import { getPublicProductImageUrl } from "@/lib/utils/cloudinary";
 
 interface ProductCardProps {
     id: string;
@@ -23,6 +24,7 @@ export default function ProductCard({
     eager = false,
 }: ProductCardProps) {
     const hasImage = media.length > 0;
+    const imageUrl = hasImage ? getPublicProductImageUrl(media[0].url) : "";
 
     return (
         <Link
@@ -33,7 +35,7 @@ export default function ProductCard({
             <div className="w-full aspect-square bg-white flex items-center justify-center relative border-b border-slate-100 p-3 overflow-hidden">
                 {hasImage ? (
                     <img
-                        src={media[0].url}
+                        src={imageUrl}
                         alt={`${name} - Cód. ${part_number}`}
                         width={400}
                         height={400}

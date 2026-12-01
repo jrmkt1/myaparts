@@ -2,6 +2,7 @@
 
 import { db } from "@/lib/db";
 import { cleanPartNumber } from "@/lib/utils/search";
+import { getPublicProductImageUrl } from "@/lib/utils/cloudinary";
 
 export async function searchAutocomplete(q: string) {
     if (!q || q.trim() === "") {
@@ -39,7 +40,7 @@ export async function searchAutocomplete(q: string) {
             slug: r.id,
             brand: r.brand?.name || null,
             category: r.category?.name || null,
-            image: r.media[0]?.url || null,
+            image: r.media[0]?.url ? getPublicProductImageUrl(r.media[0].url) : null,
         }));
     } catch (e) {
         console.error("Autocomplete err:", e);

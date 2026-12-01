@@ -7,6 +7,7 @@ import CookieBanner from "@/components/layout/CookieBanner";
 import MaintenanceScreen from "@/components/layout/MaintenanceScreen";
 import { headers } from "next/headers";
 import { getMaintenanceMode } from "@/actions/settings";
+import { SITE_URL } from "@/lib/utils/cloudinary";
 
 const inter = Inter({
     variable: "--font-inter",
@@ -14,7 +15,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://myaparts.com.br"),
+    metadataBase: new URL(SITE_URL),
     title: {
         default: "MYA PARTS | Importadora Direta de Peças para Empilhadeiras",
         template: "%s | MYA PARTS",
@@ -85,7 +86,7 @@ export default async function RootLayout({
         );
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://myaparts.com.br";
+    const baseUrl = SITE_URL;
     const globalSchema = {
         "@context": "https://schema.org",
         "@graph": [

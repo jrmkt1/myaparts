@@ -4,40 +4,9 @@ import { ArrowLeft, CheckCircle2, Package, Tag, Hash } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AddToCartButton from "@/components/cart/AddToCartButton";
+import { SITE_URL, getPublicProductImageUrl } from "@/lib/utils/cloudinary";
 
 export const dynamic = "force-dynamic";
-
-/**
- * Converte uma URL Cloudinary com transformações dinâmicas em uma URL limpa e estável.
- * URLs de transformação (f_auto, overlays, ?_a=...) são ignoradas pelo Google Bot como imagem indexável.
- * Esta função extrai o public_id e gera uma URL /image/upload/q_80/public_id.jpg legível.
- */
-function cleanCloudinaryUrl(url: string): string {
-    try {
-        if (!url.includes("res.cloudinary.com")) return url;
-
-        const withoutQuery = url.split("?")[0];
-        const uploadIndex = withoutQuery.indexOf("/image/upload/");
-        if (uploadIndex === -1) return url;
-
-        const afterUpload = withoutQuery.slice(uploadIndex + "/image/upload/".length);
-        const segments = afterUpload.split("/");
-
-        const transformPrefixes = /^(f_|q_|w_|h_|c_|g_|l_|o_|e_|r_|b_|d_|fl_|t_|a_|dpr_|ar_|x_|y_|z_|vc_|br_|fps_|du_|sp_|so_)/;
-        const publicIdSegments = segments.filter(
-            (seg) => !seg.includes(",") && !transformPrefixes.test(seg) && seg.length > 0
-        );
-
-        if (publicIdSegments.length === 0) return url;
-
-        const baseCloudinary = withoutQuery.slice(0, uploadIndex + "/image/upload/".length);
-        const publicId = publicIdSegments.join("/").replace(/\.(jpg|jpeg|png|webp|avif|gif)$/i, "");
-
-        return `${baseCloudinary}q_80/${publicId}.jpg`;
-    } catch {
-        return url;
-    }
-}
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
     const { id } = await params;
@@ -60,19 +29,21 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
         };
     }
 
-    const title = `${product.name} - PN: ${product.part_number}${product.part_number_sec ? ` / ${product.part_number_sec}` : ""} | MYA Parts`;
-    const description = `Peça de empilhadeira ${product.name} (Part Number OEM: ${product.part_number}${product.part_number_sec ? `, Cód. Secundário: ${product.part_number_sec}` : ""}) da marca ${product.brand.name}. Envie sua cotação na MYA Parts.`;
+    const title = `${product.name} - PN: ${product.part_number}${product.part_number_sec ? ` / ${product.part_number_sec.trim()}` : ""} | MYA Parts`;
+    const description = `Peça para empilhadeira ${product.name} (Part Number OEM: ${product.part_number}${product.part_number_sec ? `, Cód. Secundário: ${product.part_number_sec.trim()}` : ""}) - Marca ${product.brand.name}. Importação e distribuição direta MYA Parts.`;
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://myaparts.com.br";
     const mainMedia = product.media[0];
-    const rawImageUrl = mainMedia?.url
-        ? mainMedia.url.startsWith("http")
-            ? mainMedia.url
-            : `${baseUrl}${mainMedia.url.startsWith("/") ? "" : "/"}${mainMedia.url}`
-        : `${baseUrl}/mya-logo.png`;
-    const imageUrl = cleanCloudinaryUrl(rawImageUrl);
+    const imageUrl = getPublicProductImageUrl(mainMedia?.url);
 
-    const images = [{ url: imageUrl, width: 800, height: 800, alt: product.name }];
+    const images = [
+        {
+            url: imageUrl,
+            width: 1000,
+            height: 1000,
+            type: "image/jpeg",
+            alt: `${product.name} - Part Number ${product.part_number}`,
+        },
+    ];
 
     const keywords = [
         product.name,
@@ -80,22 +51,26 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
         product.brand.name,
         product.category.name,
         "peças para empilhadeiras",
+        "importadora de peças para empilhadeiras",
         "mya parts",
     ];
-    if (product.part_number_sec) {
-        keywords.push(product.part_number_sec);
+    if (product.part_number_sec?.trim()) {
+        keywords.push(product.part_number_sec.trim());
     }
+
+    const canonicalUrl = `${SITE_URL}/produto/${product.id}`;
 
     return {
         title,
         description,
         keywords,
         alternates: {
-            canonical: `/produto/${product.id}`,
+            canonical: canonicalUrl,
         },
         openGraph: {
             title,
             description,
+            url: canonicalUrl,
             type: "website",
             images,
         },
@@ -126,23 +101,19 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     if (!product) notFound();
 
     const mainMedia = product.media.find((m) => m.isMain) || product.media[0];
+    const hasPhoto = Boolean(mainMedia?.url);
+    const publicImageUrl = getPublicProductImageUrl(mainMedia?.url);
+    const productUrl = `${SITE_URL}/produto/${product.id}`;
+    const numericPrice = product.price ? Number(product.price) : 0;
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://myaparts.com.br";
-    const rawAbsoluteImageUrl = mainMedia?.url
-        ? mainMedia.url.startsWith("http")
-            ? mainMedia.url
-            : `${baseUrl}${mainMedia.url.startsWith("/") ? "" : "/"}${mainMedia.url}`
-        : `${baseUrl}/mya-logo.png`;
-    const absoluteImageUrl = cleanCloudinaryUrl(rawAbsoluteImageUrl);
-
-    const jsonLd = {
-        "@context": "https://schema.org",
+    const productSchema: Record<string, unknown> = {
         "@type": "Product",
+        "@id": `${productUrl}#product`,
         name: product.name,
-        image: [absoluteImageUrl],
+        image: [publicImageUrl],
         description:
-            product.description ||
-            `Peça de empilhadeira ${product.name} da marca ${product.brand.name} com Part Number ${product.part_number}.`,
+            product.description?.trim() ||
+            `Peça para empilhadeira ${product.name} da marca ${product.brand.name} com Part Number ${product.part_number}.`,
         sku: product.part_number,
         mpn: product.part_number,
         brand: {
@@ -150,13 +121,45 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             name: product.brand.name,
         },
         category: product.category.name,
-        offers: {
+        url: productUrl,
+    };
+
+    if (numericPrice > 0) {
+        productSchema.offers = {
             "@type": "Offer",
-            price: product.price ? product.price.toString() : "0.00",
+            price: numericPrice.toFixed(2),
             priceCurrency: "BRL",
             availability: "https://schema.org/InStock",
-            url: `${baseUrl}/produto/${product.id}`,
-        },
+            url: productUrl,
+        };
+    }
+
+    const jsonLd = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebPage",
+                "@id": `${productUrl}#webpage`,
+                url: productUrl,
+                name: `${product.name} - PN: ${product.part_number}`,
+                primaryImageOfPage: {
+                    "@id": `${productUrl}#primaryimage`,
+                },
+                mainEntity: {
+                    "@id": `${productUrl}#product`,
+                },
+            },
+            {
+                "@type": "ImageObject",
+                "@id": `${productUrl}#primaryimage`,
+                url: publicImageUrl,
+                contentUrl: publicImageUrl,
+                width: 1000,
+                height: 1000,
+                caption: `${product.name} - Part Number ${product.part_number} - ${product.brand.name}`,
+            },
+            productSchema,
+        ],
     };
 
     return (
@@ -191,13 +194,17 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                 {/* Main card */}
                 <div className="bg-white rounded-2xl border border-industrial-200 shadow-sm overflow-hidden">
                     <div className="grid grid-cols-1 lg:grid-cols-2">
-                        {/* Image panel */}
-                        <div className="bg-industrial-50 flex items-center justify-center p-8 md:p-14 border-b lg:border-b-0 lg:border-r border-industrial-200 min-h-[320px] md:min-h-[480px] relative">
-                            {mainMedia ? (
+                        {/* Image panel — renders the EXACT same public .jpg URL declared in og:image, JSON-LD, and sitemap */}
+                        <div className="bg-white flex items-center justify-center p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-industrial-200 min-h-[320px] md:min-h-[480px] relative">
+                            {hasPhoto ? (
                                 <img
-                                    src={mainMedia.url}
-                                    alt={product.name}
-                                    className="w-full h-auto max-h-[480px] object-contain drop-shadow-xl"
+                                    src={publicImageUrl}
+                                    alt={`${product.name} - Part Number ${product.part_number}`}
+                                    width={1000}
+                                    height={1000}
+                                    fetchPriority="high"
+                                    decoding="sync"
+                                    className="w-full h-auto max-w-[480px] max-h-[480px] object-contain"
                                 />
                             ) : (
                                 <div className="flex flex-col items-center justify-center text-industrial-300 gap-3">
@@ -278,7 +285,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                             {/* Benefits */}
                             <ul className="space-y-2.5">
                                 {[
-                                    "Garantia de Qualidade MYA",
+                                    "Importação e Distribuição Direta MYA Parts",
                                     `Compatibilidade Verificada (${product.brand.name})`,
                                 ].map((benefit) => (
                                     <li key={benefit} className="flex items-center gap-2.5 text-sm font-semibold text-industrial-700">
@@ -296,7 +303,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                                         name: product.name,
                                         part_number: product.part_number,
                                         brand: product.brand.name,
-                                        image: mainMedia?.url,
+                                        image: hasPhoto ? publicImageUrl : undefined,
                                     }}
                                 />
 

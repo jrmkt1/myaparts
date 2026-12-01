@@ -4,7 +4,6 @@ import { v2 as cloudinary } from "cloudinary";
 
 export async function POST(req: NextRequest) {
     try {
-        // Verificar se as variáveis do Cloudinary estão presentes
         const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
         const apiKey = process.env.CLOUDINARY_API_KEY;
         const apiSecret = process.env.CLOUDINARY_API_SECRET;
@@ -16,12 +15,11 @@ export async function POST(req: NextRequest) {
                 apiSecret: !!apiSecret,
             });
             return NextResponse.json(
-                { error: `Configuração do Cloudinary incompleta. Verifique as variáveis de ambiente.` },
+                { error: "Configuração do Cloudinary incompleta. Verifique as variáveis de ambiente." },
                 { status: 500 }
             );
         }
 
-        // Configurar Cloudinary dentro do handler (garante leitura em runtime na Vercel)
         cloudinary.config({
             cloud_name: cloudName,
             api_key: apiKey,
@@ -29,7 +27,6 @@ export async function POST(req: NextRequest) {
         });
 
         const session = await auth();
-        // Apenas ADMIN pode enviar fotos
         if (!session || session.user.role !== "ADMIN") {
             return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
         }
@@ -41,24 +38,24 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Nenhum arquivo recebido." }, { status: 400 });
         }
 
-        // Ler arquivo como Buffer e converter para base64 data URI
         const bytes = await file.arrayBuffer();
         const buffer = Buffer.from(bytes);
         const base64 = buffer.toString("base64");
         const mimeType = file.type || "image/png";
         const dataUri = `data:${mimeType};base64,${base64}`;
 
-        // Upload para o Cloudinary (imagem original)
         const result = await cloudinary.uploader.upload(dataUri, {
             folder: "myaparts/produtos",
             resource_type: "image",
         });
 
-        // Construir URL com marca d'água do logo MYA embutida
+        // Public, cacheable 1000x1000 white-padded JPEG URL with MYA watermark (no f_auto, no ?_a= signature)
         const watermarkedUrl = cloudinary.url(result.public_id, {
             secure: true,
+            format: "jpg",
+            analytics: false,
             transformation: [
-                { quality: "auto", fetch_format: "auto" },
+                { crop: "pad", width: 1000, height: 1000, background: "white", quality: 85 },
                 {
                     overlay: "myaparts:watermark-logo",
                     width: "0.30",
@@ -70,10 +67,9 @@ export async function POST(req: NextRequest) {
         });
 
         return NextResponse.json({ success: true, url: watermarkedUrl });
-
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("[UPLOAD_CLOUDINARY_ERROR]", error);
-        const message = error?.message || "Erro desconhecido";
+        const message = error instanceof Error ? error.message : "Erro desconhecido";
         return NextResponse.json(
             { error: `Falha no upload: ${message}` },
             { status: 500 }
