@@ -21,13 +21,9 @@ export const metadata: Metadata = {
         template: "%s | MYA PARTS",
     },
     description: "Importação e distribuição direta de peças para empilhadeiras multimarcas. Preços exclusivos para revendedores, locadores, oficinas e frotistas.",
-    alternates: {
-        canonical: "./",
-    },
     openGraph: {
         title: "MYA PARTS | Importadora Direta de Peças para Empilhadeiras",
         description: "Importação e distribuição direta de peças para empilhadeiras multimarcas. Preços exclusivos para revendedores e locadores.",
-        url: "./",
         siteName: "MYA PARTS",
         locale: "pt_BR",
         type: "website",
