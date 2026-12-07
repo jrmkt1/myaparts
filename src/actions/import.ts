@@ -37,12 +37,16 @@ export async function importProductsAction(formData: FormData) {
 
         for (const row of data) {
             try {
-                const name = row["Nome"] || row["name"] || row["Descrição"] || row["description"];
-                const pn = row["Part Number"] || row["PN"] || row["part_number"];
-                const brandName = String(row["Marca"] || row["brand"] || "Genérica");
-                const catName = String(row["Categoria"] || row["category"] || "Peças de Reposição");
-                const desc = row["Descrição Longa"] || row["Detalhes"] || null;
-                const pnSec = row["Código Secundário"] || null;
+                const rawName = row["Nome"] || row["name"] || row["Descrição"] || row["description"];
+                const rawPn = row["Part Number"] || row["PN"] || row["part_number"];
+                const name = rawName ? String(rawName).trim() : "";
+                const pn = rawPn ? String(rawPn).trim() : "";
+                const brandName = String(row["Marca"] || row["brand"] || "Genérica").trim();
+                const catName = String(row["Categoria"] || row["category"] || "Peças de Reposição").trim();
+                const rawDesc = row["Descrição Longa"] || row["Detalhes"] || null;
+                const desc = rawDesc ? String(rawDesc).trim() : null;
+                const rawPnSec = row["Código Secundário"] || null;
+                const pnSec = rawPnSec ? String(rawPnSec).trim() : null;
 
                 if (!name || !pn) {
                     errorCount++;

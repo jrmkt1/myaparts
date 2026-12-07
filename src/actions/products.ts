@@ -24,10 +24,11 @@ export async function createProductAction(formData: FormData) {
             return { error: "Não autorizado." };
         }
 
-        const name = formData.get("name") as string;
-        const part_number = formData.get("part_number") as string;
-        const part_number_sec = formData.get("part_number_sec") as string | null;
-        const description = formData.get("description") as string;
+        const name = (formData.get("name") as string)?.trim();
+        const part_number = (formData.get("part_number") as string)?.trim();
+        const rawSec = formData.get("part_number_sec") as string | null;
+        const part_number_sec = rawSec?.trim() || null;
+        const description = (formData.get("description") as string)?.trim() || "";
         const price = formData.get("price") ? parseFloat(formData.get("price") as string) : null;
         const categoryId = formData.get("categoryId") as string;
         const brandId = formData.get("brandId") as string;
@@ -81,10 +82,11 @@ export async function updateProductAction(productId: string, formData: FormData)
             return { error: "Não autorizado." };
         }
 
-        const name = formData.get("name") as string;
-        const part_number = formData.get("part_number") as string;
-        const part_number_sec = formData.get("part_number_sec") as string | null;
-        const description = formData.get("description") as string;
+        const name = (formData.get("name") as string)?.trim();
+        const part_number = (formData.get("part_number") as string)?.trim();
+        const rawSec = formData.get("part_number_sec") as string | null;
+        const part_number_sec = rawSec?.trim() || null;
+        const description = (formData.get("description") as string)?.trim() || "";
         const price = formData.get("price") ? parseFloat(formData.get("price") as string) : null;
         const categoryId = formData.get("categoryId") as string;
         const brandId = formData.get("brandId") as string;

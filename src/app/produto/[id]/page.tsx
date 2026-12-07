@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
     const { id } = await params;
-    const decodedId = decodeURIComponent(id);
+    const decodedId = decodeURIComponent(id).trim();
 
     const product = await db.product.findFirst({
         where: {
@@ -31,11 +31,17 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
         };
     }
 
+    const cleanName = product.name.trim();
+    const cleanPn = product.part_number.trim();
     const secPn = product.part_number_sec?.trim();
-    const title = `${product.name} - PN: ${product.part_number}${secPn ? ` / ${secPn}` : ""} | MYA Parts`;
-    const description = `Peça para empilhadeira ${product.name} (Part Number OEM: ${product.part_number}${secPn ? `, Cód. Secundário: ${secPn}` : ""}) - Marca ${product.brand.name}, ${product.category.name}. Importação e distribuição direta MYA Parts com condições para revendedores e locadores.`;
+    const cleanBrand = product.brand.name.trim();
+    const cleanCategory = product.category.name.trim();
+
+    const title = `${cleanName} - PN: ${cleanPn}${secPn ? ` / ${secPn}` : ""} | MYA Parts`;
+    const description = `Peça para empilhadeira ${cleanName} (Part Number OEM: ${cleanPn}${secPn ? `, Cód. Secundário: ${secPn}` : ""}) - Marca ${cleanBrand}, ${cleanCategory}. Importação e distribuição direta MYA Parts com condições para revendedores e locadores.`;
 
     const mainMedia = product.media[0];
+    const hasPhoto = Boolean(mainMedia?.url);
     const imageUrl = getPublicProductImageUrl(mainMedia?.url);
 
     const images = [
@@ -44,15 +50,15 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
             width: 1000,
             height: 1000,
             type: "image/jpeg",
-            alt: `${product.name} - Part Number ${product.part_number}`,
+            alt: `${cleanName} - Part Number ${cleanPn}`,
         },
     ];
 
     const keywords = [
-        product.name,
-        product.part_number,
-        product.brand.name,
-        product.category.name,
+        cleanName,
+        cleanPn,
+        cleanBrand,
+        cleanCategory,
         "peças para empilhadeiras",
         "importadora de peças para empilhadeiras",
         "mya parts",
@@ -83,12 +89,17 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
             description,
             images: [imageUrl],
         },
+        other: hasPhoto
+            ? {
+                  thumbnail: imageUrl,
+              }
+            : undefined,
     };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    const decodedId = decodeURIComponent(id);
+    const decodedId = decodeURIComponent(id).trim();
 
     const product = await db.product.findFirst({
         where: {
@@ -103,7 +114,6 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
 
     if (!product) notFound();
 
-    // Fetch related products (same category or brand) to strengthen internal crawl graph & UX
     const relatedProducts = await db.product.findMany({
         where: {
             id: { not: product.id },
@@ -118,28 +128,35 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         take: 4,
     });
 
+    const cleanName = product.name.trim();
+    const cleanPn = product.part_number.trim();
+    const secPn = product.part_number_sec?.trim();
+    const cleanBrand = product.brand.name.trim();
+    const cleanCategory = product.category.name.trim();
+
     const mainMedia = product.media.find((m) => m.isMain) || product.media[0];
     const hasPhoto = Boolean(mainMedia?.url);
     const publicImageUrl = getPublicProductImageUrl(mainMedia?.url);
     const productUrl = `${SITE_URL}/produto/${product.id}`;
     const numericPrice = product.price ? Number(product.price) : 0;
-    const secPn = product.part_number_sec?.trim();
+
+    const cleanDescription =
+        product.description?.trim() ||
+        `Peça de reposição ${cleanName} (código OEM ${cleanPn}${secPn ? ` / ${secPn}` : ""}) para empilhadeiras ${cleanBrand} na linha de ${cleanCategory}. Solicite cotação direta da importadora MYA Parts.`;
 
     const productSchema: Record<string, unknown> = {
         "@type": "Product",
         "@id": `${productUrl}#product`,
-        name: product.name,
+        name: cleanName,
         image: [publicImageUrl],
-        description:
-            product.description?.trim() ||
-            `Peça de reposição ${product.name} para empilhadeiras ${product.brand.name} (${product.category.name}), código OEM ${product.part_number}${secPn ? ` / referência secundária ${secPn}` : ""}. Fornecimento direto de importadora MYA Parts.`,
-        sku: product.part_number,
-        mpn: product.part_number,
+        description: cleanDescription,
+        sku: cleanPn,
+        mpn: cleanPn,
         brand: {
             "@type": "Brand",
-            name: product.brand.name,
+            name: cleanBrand,
         },
-        category: product.category.name,
+        category: cleanCategory,
         url: productUrl,
     };
 
@@ -160,7 +177,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                 "@type": "WebPage",
                 "@id": `${productUrl}#webpage`,
                 url: productUrl,
-                name: `${product.name} - PN: ${product.part_number}`,
+                name: `${cleanName} - PN: ${cleanPn}`,
                 primaryImageOfPage: {
                     "@id": `${productUrl}#primaryimage`,
                 },
@@ -190,7 +207,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                     {
                         "@type": "ListItem",
                         position: 3,
-                        name: product.name,
+                        name: cleanName,
                         item: productUrl,
                     },
                 ],
@@ -202,18 +219,18 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                 contentUrl: publicImageUrl,
                 width: 1000,
                 height: 1000,
-                caption: `${product.name} - Part Number ${product.part_number} - ${product.brand.name}`,
+                caption: `${cleanName} - Part Number ${cleanPn} - ${cleanBrand}`,
             },
             productSchema,
         ],
     };
 
     const specsRows = [
-        { label: "Peça / Componente", value: product.name },
-        { label: "Part Number (OEM)", value: product.part_number, mono: true },
+        { label: "Peça / Componente", value: cleanName },
+        { label: "Part Number (OEM)", value: cleanPn, mono: true },
         ...(secPn ? [{ label: "Código Secundário / Referência Cruzada", value: secPn, mono: true }] : []),
-        { label: "Marca / Compatibilidade", value: product.brand.name },
-        { label: "Sistema / Categoria", value: product.category.name },
+        { label: "Marca / Compatibilidade", value: cleanBrand },
+        { label: "Sistema / Categoria", value: cleanCategory },
         ...(product.weight?.trim() ? [{ label: "Peso Aproximado", value: product.weight.trim() }] : []),
         { label: "Fornecimento", value: "Importação e Distribuição Direta (Revendedores, Locadores, Oficinas e Frotistas)" },
         { label: "Atendimento / Cotação", value: "WhatsApp (19) 97144-1580 · contato@myaparts.com.br · Araras/SP" },
@@ -237,7 +254,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                             Catálogo
                         </Link>
                         <span>/</span>
-                        <span className="text-industrial-600 truncate max-w-[220px]">{product.name}</span>
+                        <span className="text-industrial-600 truncate max-w-[220px]">{cleanName}</span>
                     </nav>
 
                     {/* Back button */}
@@ -249,15 +266,23 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                         Voltar ao Catálogo
                     </Link>
 
-                    {/* Main card */}
-                    <div className="bg-white rounded-[2px] border border-slate-200 shadow-xs overflow-hidden">
+                    {/* Main card with Schema.org Product Microdata + itemProp="image" directly on the primary <img> */}
+                    <article
+                        itemScope
+                        itemType="https://schema.org/Product"
+                        className="bg-white rounded-[2px] border border-slate-200 shadow-xs overflow-hidden"
+                    >
+                        <meta itemProp="mpn" content={cleanPn} />
+                        <link itemProp="url" href={productUrl} />
+
                         <div className="grid grid-cols-1 lg:grid-cols-2">
-                            {/* Image panel — renders the EXACT same public .jpg URL declared in og:image, JSON-LD, and sitemap */}
+                            {/* Image panel — renders the first-party www.myaparts.com.br/fotos-produtos/...jpg URL */}
                             <div className="bg-white flex items-center justify-center p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-slate-200 min-h-[320px] md:min-h-[480px] relative">
                                 {hasPhoto ? (
                                     <img
+                                        itemProp="image"
                                         src={publicImageUrl}
-                                        alt={`${product.name} - Part Number ${product.part_number}`}
+                                        alt={`${cleanName} - Part Number ${cleanPn}`}
                                         width={1000}
                                         height={1000}
                                         fetchPriority="high"
@@ -292,29 +317,34 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                                 {/* Tags */}
                                 <div className="flex flex-wrap gap-2">
                                     <Link
-                                        href={`/busca?q=${encodeURIComponent(product.brand.name)}`}
+                                        href={`/busca?q=${encodeURIComponent(cleanBrand)}`}
+                                        itemProp="brand"
+                                        itemScope
+                                        itemType="https://schema.org/Brand"
                                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-extrabold bg-[#121b33] text-white uppercase tracking-widest hover:bg-[#1a264a] transition-colors"
                                     >
-                                        {product.brand.name}
+                                        <span itemProp="name">{cleanBrand}</span>
                                     </Link>
                                     <Link
-                                        href={`/busca?q=${encodeURIComponent(product.category.name)}`}
+                                        href={`/busca?q=${encodeURIComponent(cleanCategory)}`}
                                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-extrabold bg-slate-100 text-slate-700 uppercase tracking-widest border border-slate-200 hover:border-[#121b33] transition-colors"
                                     >
                                         <Tag size={10} />
-                                        {product.category.name}
+                                        <span itemProp="category">{cleanCategory}</span>
                                     </Link>
                                 </div>
 
                                 {/* Title */}
                                 <div>
-                                    <h1 className="text-2xl md:text-3xl font-extrabold text-[#121b33] tracking-tight leading-tight">
-                                        {product.name}
+                                    <h1
+                                        itemProp="name"
+                                        className="text-2xl md:text-3xl font-extrabold text-[#121b33] tracking-tight leading-tight"
+                                    >
+                                        {cleanName}
                                     </h1>
 
-                                    <p className="text-slate-600 text-sm leading-relaxed mt-3">
-                                        {product.description?.trim() ||
-                                            `Peça de reposição ${product.name} (código OEM ${product.part_number}${secPn ? ` / ${secPn}` : ""}) para empilhadeiras ${product.brand.name} na linha de ${product.category.name}. Solicite cotação direta da importadora MYA Parts.`}
+                                    <p itemProp="description" className="text-slate-600 text-sm leading-relaxed mt-3">
+                                        {cleanDescription}
                                     </p>
                                 </div>
 
@@ -326,8 +356,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                                                 <Hash size={10} />
                                                 Part Number (OEM)
                                             </p>
-                                            <p className="text-xl font-mono font-extrabold text-[#121b33]">
-                                                {product.part_number}
+                                            <p itemProp="sku" className="text-xl font-mono font-extrabold text-[#121b33]">
+                                                {cleanPn}
                                             </p>
                                         </div>
                                         {secPn && (
@@ -348,7 +378,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                                 <ul className="space-y-2">
                                     {[
                                         "Importação e Distribuição Direta MYA Parts",
-                                        `Compatibilidade Verificada (${product.brand.name} · ${product.category.name})`,
+                                        `Compatibilidade Verificada (${cleanBrand} · ${cleanCategory})`,
                                         "Preços exclusivos para revendedores, locadores e frotistas",
                                     ].map((benefit) => (
                                         <li key={benefit} className="flex items-center gap-2.5 text-sm font-semibold text-slate-700">
@@ -363,16 +393,16 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                                     <AddToCartButton
                                         product={{
                                             id: product.id,
-                                            name: product.name,
-                                            part_number: product.part_number,
-                                            brand: product.brand.name,
+                                            name: cleanName,
+                                            part_number: cleanPn,
+                                            brand: cleanBrand,
                                             image: hasPhoto ? publicImageUrl : undefined,
                                         }}
                                     />
 
                                     <a
                                         href={`https://wa.me/5519971441580?text=${encodeURIComponent(
-                                            `Olá, vim do site MYA Parts e tenho interesse nesta peça:\n\n*${product.name}*\n*Part Number:* ${product.part_number}\n\nGostaria de saber o valor e disponibilidade.`
+                                            `Olá, vim do site MYA Parts e tenho interesse nesta peça:\n\n*${cleanName}*\n*Part Number:* ${cleanPn}\n\nGostaria de saber o valor e disponibilidade.`
                                         )}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
@@ -386,10 +416,10 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </article>
                 </div>
 
-                {/* Structured Technical Specifications (eliminates thin content on pages without long manual descriptions) */}
+                {/* Structured Technical Specifications */}
                 <section aria-labelledby="specs-heading" className="bg-white rounded-[2px] border border-slate-200 shadow-xs overflow-hidden">
                     <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
                         <ClipboardList size={16} className="text-[#121b33]" />
@@ -415,12 +445,12 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                     </dl>
                 </section>
 
-                {/* Related Products (strong internal link graph for Googlebot discovery) */}
+                {/* Related Products */}
                 {relatedProducts.length > 0 && (
                     <section aria-labelledby="related-heading" className="pt-2">
                         <div className="flex items-center justify-between gap-4 mb-4">
                             <h2 id="related-heading" className="text-lg md:text-xl font-extrabold text-[#121b33] uppercase tracking-tight">
-                                Peças Relacionadas ({product.category.name})
+                                Peças Relacionadas ({cleanCategory})
                             </h2>
                             <Link
                                 href="/produtos"
